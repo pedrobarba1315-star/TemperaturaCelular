@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Temperatura, batería y memoria RAM de tu dispositivo</string>
+</resources>
