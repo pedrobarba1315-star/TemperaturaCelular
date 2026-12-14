@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.StatFs
 import android.view.Gravity
 import android.view.View
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -57,55 +58,64 @@ class MainActivity : Activity() {
         }
         scroll.addView(root)
         root.addView(text("NEXUS  /  DEVICE MONITOR", 12f, cyan, true, Gravity.START))
-        root.addView(text("Panel del dispositivo", 27f, white, true, Gravity.START).apply { setPadding(0, dp(7), 0, dp(3)) })
-        root.addView(text("Diagnóstico en tiempo real de tu Samsung", 13f, muted, false, Gravity.START))
+        root.addView(text("Device Dashboard", 27f, white, true, Gravity.START).apply { setPadding(0, dp(7), 0, dp(3)) })
+        root.addView(text("Live Samsung device diagnostics", 13f, muted, false, Gravity.START))
         root.addView(space(18))
 
         val batteryCard = card()
-        batteryCard.addView(sectionTitle("BATERÍA", "POWER / SENSOR"))
+        batteryCard.addView(sectionTitle("BATTERY", "POWER / SENSOR"))
         tempValue = text("--.- °C", 43f, cyan, true, Gravity.START)
         batteryCard.addView(tempValue)
-        tempStatus = text("Consultando sensor…", 14f, muted, true, Gravity.START)
+        tempStatus = text("Reading sensor…", 14f, muted, true, Gravity.START)
         batteryCard.addView(tempStatus)
         batteryCard.addView(space(12))
-        batteryValue = text("Carga: --%", 20f, white, true, Gravity.START)
+        batteryValue = text("Charge: --%", 20f, white, true, Gravity.START)
         batteryCard.addView(batteryValue)
-        batteryDetail = text("Estado: --", 12f, muted, false, Gravity.START)
+        batteryDetail = text("Status: --", 12f, muted, false, Gravity.START)
         batteryCard.addView(batteryDetail)
         root.addView(batteryCard)
 
         root.addView(space(12))
         val ramCard = card()
-        ramCard.addView(sectionTitle("MEMORIA RAM", "SYSTEM MEMORY"))
-        ramValue = text("-- GB usados", 25f, white, true, Gravity.START)
+        ramCard.addView(sectionTitle("RAM", "SYSTEM MEMORY"))
+        ramValue = text("-- GB used", 25f, white, true, Gravity.START)
         ramCard.addView(ramValue)
-        ramDetail = text("Disponible: --", 13f, muted, false, Gravity.START)
+        ramDetail = text("Available: --", 13f, muted, false, Gravity.START)
         ramCard.addView(ramDetail)
         ramBar = progressTrack(ramCard)
         root.addView(ramCard)
 
         root.addView(space(12))
         val storageCard = card()
-        storageCard.addView(sectionTitle("ALMACENAMIENTO", "INTERNAL STORAGE"))
-        storageValue = text("-- GB ocupados", 25f, white, true, Gravity.START)
+        storageCard.addView(sectionTitle("STORAGE", "INTERNAL STORAGE"))
+        storageValue = text("-- GB used", 25f, white, true, Gravity.START)
         storageCard.addView(storageValue)
-        storageDetail = text("Libre: --", 13f, muted, false, Gravity.START)
+        storageDetail = text("Free: --", 13f, muted, false, Gravity.START)
         storageCard.addView(storageDetail)
         storageBar = progressTrack(storageCard)
         root.addView(storageCard)
 
         root.addView(space(12))
         val systemCard = card()
-        systemCard.addView(sectionTitle("SISTEMA", "DEVICE INFO"))
+        systemCard.addView(sectionTitle("SYSTEM", "DEVICE INFO"))
         deviceValue = text("", 15f, white, true, Gravity.START)
         systemCard.addView(deviceValue)
-        uptimeValue = text("Tiempo encendido: --", 13f, muted, false, Gravity.START)
+        uptimeValue = text("Uptime: --", 13f, muted, false, Gravity.START)
         systemCard.addView(uptimeValue)
         root.addView(systemCard)
         root.addView(space(14))
-        updated = text("Actualizando cada 5 segundos", 11f, muted, false, Gravity.CENTER)
+        updated = text("Refreshing every 5 seconds", 11f, muted, false, Gravity.CENTER)
         root.addView(updated)
-        root.addView(text("Las cifras de memoria y almacenamiento son estimaciones del sistema Android.", 11f, muted, false, Gravity.CENTER))
+        root.addView(text("Memory and storage values are Android system estimates.", 11f, muted, false, Gravity.CENTER))
+        val ambientButton = Button(this).apply {
+            text = "OPEN AMBIENT DISPLAY"
+            setTextColor(Color.BLACK)
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            background = rounded(cyan, 14)
+            setOnClickListener { startActivity(Intent(this@MainActivity, AmbientActivity::class.java)) }
+        }
+        root.addView(ambientButton, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(18) })
         setContentView(scroll)
         updateReadings()
     }
@@ -163,36 +173,36 @@ class MainActivity : Activity() {
             val c = rawTemp / 10.0
             tempValue.text = String.format(Locale.getDefault(), "%.1f °C", c)
             tempStatus.text = when {
-                c < 20 -> "● Temperatura baja"
-                c < 38 -> "● Temperatura normal"
-                c < 43 -> "● Temperatura elevada"
-                else -> "● MUY CALIENTE · Deja descansar el equipo"
+                c < 20 -> "● LOW TEMPERATURE"
+                c < 38 -> "● NORMAL TEMPERATURE"
+                c < 43 -> "● ELEVATED TEMPERATURE"
+                else -> "● TOO HOT · Let the device cool down"
             }
             tempStatus.setTextColor(if (c >= 43) Color.rgb(255,105,120) else if (c >= 38) Color.rgb(255,190,90) else Color.rgb(83,225,173))
-        } else { tempValue.text = "No disponible"; tempStatus.text = "El sensor no informó una lectura" }
+        } else { tempValue.text = "Not available"; tempStatus.text = "Sensor reading unavailable" }
         val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
-        batteryValue.text = if (pct >= 0) "Carga: " + pct + "%" else "Carga: --"
+        batteryValue.text = if (pct >= 0) "Battery: " + pct + "%" else "Carga: --"
         val state = when (status) {
-            BatteryManager.BATTERY_STATUS_CHARGING -> "Cargando"
-            BatteryManager.BATTERY_STATUS_FULL -> "Carga completa"
-            BatteryManager.BATTERY_STATUS_DISCHARGING -> "En uso"
-            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Sin cargar"
-            else -> "Desconocido"
+            BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+            BatteryManager.BATTERY_STATUS_FULL -> "Fully charged"
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
+            else -> "Unknown"
         }
         val source = when (plugged) {
             BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-            BatteryManager.BATTERY_PLUGGED_AC -> "Corriente"
-            BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Inalámbrica"
-            else -> "Sin conexión"
+            BatteryManager.BATTERY_PLUGGED_AC -> "AC power"
+            BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
+            else -> "Not connected"
         }
         val healthText = when (health) {
-            BatteryManager.BATTERY_HEALTH_GOOD -> "Buena"
-            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Sobrecalentada"
-            BatteryManager.BATTERY_HEALTH_DEAD -> "Defectuosa"
-            BatteryManager.BATTERY_HEALTH_COLD -> "Fría"
+            BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Overheated"
+            BatteryManager.BATTERY_HEALTH_DEAD -> "Faulty"
+            BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
             else -> "No disponible"
         }
-        batteryDetail.text = "Estado: " + state + "  ·  Fuente: " + source + "  ·  Salud: " + healthText
+        batteryDetail.text = "Status: " + state + "  ·  Source: " + source + "  ·  Health: " + healthText
 
         val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo()
@@ -200,24 +210,24 @@ class MainActivity : Activity() {
         val totalRam = mi.totalMem
         val freeRam = mi.availMem
         val usedRam = (totalRam - freeRam).coerceAtLeast(0)
-        ramValue.text = gb(usedRam) + " usados"
-        ramDetail.text = "Total: " + gb(totalRam) + "   ·   Disponible: " + gb(freeRam)
+        ramValue.text = gb(usedRam) + " used"
+        ramDetail.text = "Total: " + gb(totalRam) + "   ·   Available: " + gb(freeRam)
         setProgress(ramBar, if (totalRam > 0) usedRam.toDouble() / totalRam else 0.0)
 
         val stat = StatFs(filesDir.absolutePath)
         val totalStorage = stat.totalBytes
         val freeStorage = stat.availableBytes
         val usedStorage = (totalStorage - freeStorage).coerceAtLeast(0)
-        storageValue.text = gb(usedStorage) + " ocupados"
-        storageDetail.text = "Total: " + gb(totalStorage) + "   ·   Libre: " + gb(freeStorage)
+        storageValue.text = gb(usedStorage) + " used"
+        storageDetail.text = "Total: " + gb(totalStorage) + "   ·   Free: " + gb(freeStorage)
         setProgress(storageBar, if (totalStorage > 0) usedStorage.toDouble() / totalStorage else 0.0)
 
         deviceValue.text = Build.MANUFACTURER.uppercase(Locale.getDefault()) + " " + Build.MODEL + "\nAndroid " + Build.VERSION.RELEASE + "  ·  API " + Build.VERSION.SDK_INT
         val uptime = android.os.SystemClock.elapsedRealtime() / 1000
         val hours = uptime / 3600
         val minutes = (uptime % 3600) / 60
-        uptimeValue.text = "Tiempo encendido: " + hours + " h " + minutes + " min"
-        updated.text = "● EN VIVO   ·   Actualizado " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        uptimeValue.text = "Uptime: " + hours + " h " + minutes + " min"
+        updated.text = "● LIVE   ·   Updated " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         updated.setTextColor(cyan)
     }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
