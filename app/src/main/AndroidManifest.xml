@@ -4,6 +4,7 @@
         android:label="NEXUS Monitor"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
+        <activity android:name=".AmbientActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
